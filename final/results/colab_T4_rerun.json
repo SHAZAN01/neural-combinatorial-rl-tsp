@@ -1,0 +1,94 @@
+{
+ "gpu": "Tesla T4",
+ "steps": 800,
+ "classic": {
+  "10": {
+   "lkh": 2.88,
+   "nn_gap": 10.779,
+   "nn2opt_gap": 0.592,
+   "nn2opt_gap200": 0.661
+  },
+  "20": {
+   "lkh": 3.845,
+   "nn_gap": 16.855,
+   "nn2opt_gap": 2.271,
+   "nn2opt_gap200": 2.425
+  },
+  "30": {
+   "lkh": 4.56,
+   "nn_gap": 20.414,
+   "nn2opt_gap": 3.443,
+   "nn2opt_gap200": 3.442
+  },
+  "50": {
+   "lkh": 5.673,
+   "nn_gap": 23.077,
+   "nn2opt_gap": 4.419,
+   "nn2opt_gap200": 4.966
+  }
+ },
+ "baselines_gap20": {
+  "attn_loo": [
+   5.12,
+   0.23
+  ],
+  "attn_critic": [
+   7.16,
+   0.57
+  ],
+  "attn_ema": [
+   6.93,
+   0.41
+  ]
+ },
+ "last_ckpt_gap20": {
+  "attn_loo": 7.36,
+  "attn_critic": 11.39,
+  "attn_ema": 8.88
+ },
+ "lstm_gap20": 93.13,
+ "gap_by_size_attn_loo": {
+  "10": 2.55,
+  "20": 5.12,
+  "30": 9.22,
+  "50": 17.79
+ },
+ "tsp50_trained_on_50": 16.22,
+ "order_change_pct": {
+  "lstm": 100.0,
+  "attn": 0.0
+ },
+ "sampling": {
+  "T": 2.5,
+  "bestN": {
+   "1": 19.15,
+   "8": 4.91,
+   "32": 2.91,
+   "128": 1.67,
+   "1280": 0.89
+  },
+  "exact_pct": 48.0
+ },
+ "active_search": {
+  "lr": 0.0,
+  "as_gap": 0.579,
+  "samp_gap": 0.624,
+  "as_exact": 66.667,
+  "samp_exact": 63.333
+ },
+ "train_minutes": {
+  "attn_loo_s0": 1.1,
+  "attn_critic_s0": 1.1,
+  "attn_ema_s0": 1.0,
+  "attn_loo_s1": 1.0,
+  "attn_critic_s1": 1.1,
+  "attn_ema_s1": 1.0,
+  "attn_loo_s2": 1.0,
+  "attn_critic_s2": 1.1,
+  "attn_ema_s2": 1.0,
+  "lstm_loo_s0": 0.7,
+  "lstm_loo_s1": 0.7,
+  "lstm_loo_s2": 0.7,
+  "attn_loo_s0_n50": 1.5
+ }
+}
