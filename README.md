@@ -16,11 +16,58 @@ A neural network learns to build routes by trial and error (reinforcement learni
 | Seeds | 1 per method | 3 per method |
 | Test-time search | Greedy, sampling | Greedy, sampling, Active Search |
 | Map sizes | 20 cities | Trained on 20, tested on 10 / 20 / 30 / 50 |
-| Slides | `541_Midterm_research_ppt_Zardosht_Mohammed.pdf` | `final/541_Final_research_ppt_Zardosht_Mohammed.pdf` |
+| Slides | `541_Midterm_research_ppt_Zardosht_Mohammed.pdf` | `final/541_final_presentation_Zardosht_Mohammed.pdf` |
+
+## Final project v3 (December 2026): fair critic, POMO, symmetry decoding, real maps
+
+**Slides:** [`final/541_final_presentation_Zardosht_Mohammed.pdf`](541_final_presentation_Zardosht_Mohammed.pdf) · **Demo video (5 min):** add your link here · **Run it on an A100:** [Open in Colab](https://colab.research.google.com/github/SHAZAN01/neural-combinatorial-rl-tsp/blob/main/final/final_A100_study.ipynb)
+
+### What is new in v3
+| | v2 (CPU study) | v3 |
+|---|---|---|
+| Critic | the paper's LSTM critic, also for the Transformer actor (a confound) | **critic with the actor's own Transformer encoder** |
+| Baselines | moving average, critic, leave-one-out | + **POMO multi-start** (Kwon et al. 2020), + **greedy rollout** (Kool et al. 2019, A100 notebook) |
+| Decoding | greedy, sampling, Active Search | + **symmetry decoding**: 8 rotations/mirrors × every start city, + 2-opt polish |
+| Test maps | uniform random | + clustered maps, + **16 real TSPLIB instances** (berlin52, kroA100, ...) vs proven optima |
+| Statistics | mean ± sd | + Welch t-tests over seeds, per-map Wilcoxon, **measured gradient noise** per baseline |
+| Checks | none | `test_ncorl3.py`: v3 = v2 bit for bit on old settings, symmetries preserve length, valid tours, unbiased baseline |
+| Scale | 800 steps × 256 tours | `final_A100_study.ipynb`: 5,000 or 20,000 steps × 512 tours, 29 runs in parallel on one A100 |
+
+### v3 results (TSP20, 1,000 test maps, gap to LKH, mean of 3 seeds, 800 steps × 256 tours on a 2-core CPU)
+| Method (Transformer + leave-one-out) | Tours per map | Gap | Maps solved exactly |
+|---|---|---|---|
+| Greedy | 1 | 5.15% ± 0.57 | 6% |
+| Best of 8 samples (T tuned on validation) | 8 | 3.43% ± 0.51 | 12% |
+| **8 symmetric views** (rotations/mirrors), greedy | 8 | 1.25% ± 0.17 | 28% |
+| Every start city, greedy | 20 | 3.44% ± 0.45 | 11% |
+| Best of 160 samples | 160 | 1.66% ± 0.30 | 28% |
+| **8 views × every start city** | 160 | 0.75% ± 0.06 | 41% |
+| Greedy + 2-opt | 1 | 1.69% ± 0.10 | 39% |
+| **8 views × every start city + 2-opt** | 160 | 0.39% ± 0.02 | 66% |
+| Classic nearest neighbour + 2-opt | – | 2.27% | – |
+
+Baselines (greedy gap, best validation checkpoint, 3 seeds): leave-one-out **5.15% ± 0.57** (re-trained bit for bit) · fair Transformer critic 6.50% ± 0.39 (paper's LSTM critic: 7.82%, p = 0.013) · POMO 6.87% ± 0.53 greedy, but **0.46%** with symmetric multi-start decoding (leave-one-out: 0.75%).
+
+Real maps (16 TSPLIB instances, 51–150 cities, model trained on random 20-city maps only): greedy 38% → symmetric + 2-opt **8.1%** vs nearest neighbour + 2-opt 6.1% (ours better on 5 of 16). Clustered 20-city maps: symmetric + 2-opt 1.04% vs NN + 2-opt 1.75%. Size, not realism, is the limit.
+
+### Files (v3)
+- `ncorl3.py` – models, 6 baselines, symmetry decoding, gradient-noise probe, TSPLIB reader (v2 results reproduce bit for bit)
+- `test_ncorl3.py` – automated checks (about 40 s on a CPU)
+- `final_A100_study.ipynb` – the whole study at 25% or 100% of the midterm budget on one Colab A100 (presets `tiny` / `fast` / `full`); prints one `REPORT` line
+- `study_v3.py`, `eval_arms.py`, `fig_symmetry.py` – the CPU analyses behind the v3 slides
+- `results/v3/` – every number in the v3 slides (JSON), training logs · `ckpt_v3/` – trained checkpoints · `data/tsplib/` – the 16 TSPLIB instances
+- `set_video_link.py` – puts the demo-video link into the deck
+
+### Reproduce
+```bash
+pip install torch numpy scipy elkai matplotlib
+python final/test_ncorl3.py                      # all checks pass
+python final/ncorl3.py --arch attn --baseline loo --seed 0 --steps 800 --tours 256 --outdir final   # one CPU run, ~10 min
+```
 
 ---
 
-## Final project (folder `final/`)
+## Final project v2 (folder `final/`)
 
 ### Research questions
 1. **Baseline:** which REINFORCE baseline works best: moving average, the paper's critic, or leave-one-out?
