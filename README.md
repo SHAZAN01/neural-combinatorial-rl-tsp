@@ -59,7 +59,8 @@ Real maps (16 TSPLIB instances, 51–150 cities, model trained on random 20-city
 - `final_A100_study.ipynb` – the whole study at 25% or 100% of the midterm budget on one Colab A100 (presets `tiny` / `fast` / `full`); prints one `REPORT` line
 - `study_v3.py`, `eval_arms.py`, `fig_symmetry.py` – the CPU analyses behind the v3 slides
 - `results/v3/` – every number in the v3 slides (JSON), training logs · `ckpt_v3/` – trained checkpoints · `data/tsplib/` – the 16 TSPLIB instances
-- `demo_colab.ipynb` – 3-minute live demo (uses the checkpoints in `ckpt_v3/`)
+- `demo_colab.ipynb` – 3-minute live demo on Colab (uses the checkpoints in `ckpt_v3/`)
+- `run_local.py` – the same demo on your own laptop: Apple-silicon GPU (MPS), NVIDIA GPU or CPU, about 1–2 minutes
 - `../docs/index.html` – the project website (GitHub Pages)
 - `set_video_link.py` – puts the demo-video link into the deck and the website
 

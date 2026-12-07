@@ -19,7 +19,8 @@ same flags, because the default code path and the order of random draws are unch
 import math, time, json, argparse, copy
 import torch, torch.nn as nn, torch.nn.functional as F
 
-DEV = 'cuda' if torch.cuda.is_available() else 'cpu'
+DEV = ('cuda' if torch.cuda.is_available() else
+       'mps' if getattr(torch.backends, 'mps', None) is not None and torch.backends.mps.is_available() else 'cpu')   # NVIDIA GPU, Apple-silicon GPU, or CPU
 
 # ---------------------------------------------------------------- data and tour length
 def gen(nb, n, seed):

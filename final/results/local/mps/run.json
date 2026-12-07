@@ -1,0 +1,48 @@
+{
+ "device": "mps",
+ "machine": "Apple M5, 24 GB",
+ "torch": "2.8.0",
+ "python": "3.9.6",
+ "train": {
+  "steps": 150,
+  "tours": 76800,
+  "secs": 20.2,
+  "val_start": 7.1633,
+  "val_end": 4.0504,
+  "val_lkh": 3.8276
+ },
+ "table": {
+  "greedy (1 tour)": {
+   "gap": 4.598,
+   "exact": 7.5,
+   "ms_per_map": 0.07
+  },
+  "random sampling, best of 160": {
+   "gap": 1.266,
+   "exact": 36.7,
+   "ms_per_map": 11.38
+  },
+  "8 symmetric views": {
+   "gap": 1.063,
+   "exact": 31.4,
+   "ms_per_map": 0.61
+  },
+  "8 views x every start (160 tours)": {
+   "gap": 0.692,
+   "exact": 43.0,
+   "ms_per_map": 6.1
+  },
+  "160 symmetric + 2-opt": {
+   "gap": 0.371,
+   "exact": 67.5,
+   "ms_per_map": 6.22
+  }
+ },
+ "some_copy_better_pct": 84.1,
+ "berlin52": {
+  "greedy": 9658,
+  "symmetry": 9158,
+  "symmetry+2opt": 8044,
+  "optimum": 7542
+ }
+}
