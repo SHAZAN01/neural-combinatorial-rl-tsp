@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learning to Route, Faster · CSC541 Final Project</title>
+<meta name="description" content="Neural Combinatorial Optimization with Reinforcement Learning (Bello et al.): reproduction, analysis and a symmetry-decoding extension. Saina Zardosht & Shazan Ansar Mohammed.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Golden-ratio system: phi = 1.618. Spacing follows Fibonacci (5 8 13 21 34 55 89 144), type scale steps by phi. */
+:root{
+  --phi:1.618;
+  --s1:5px;--s2:8px;--s3:13px;--s4:21px;--s5:34px;--s6:55px;--s7:89px;--s8:144px;
+  --t0:13px;--t1:16px;--t2:26px;--t3:42px;--t4:68px;--t5:110px;
+  --bg:#FFFFFF;--fg:#09090B;--muted:#71717A;--line:#E4E4E7;--soft:#F4F4F5;--card:#FFFFFF;
+  --pur:#5B3DF5;--pur-soft:#EEEAFE;--ora:#E8501F;--tea:#0089A8;--ink2:#3F3F46;
+  --radius:13px;--serif:"Instrument Serif",Georgia,serif;--sans:"Inter",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:var(--t1);line-height:1.618;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 var(--s4)}
+/* nav */
+nav{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.92);backdrop-filter:saturate(1.4) blur(8px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:var(--s4);height:55px}
+nav .brand{font-family:var(--serif);font-size:22px;letter-spacing:-.01em;text-decoration:none;white-space:nowrap}
+nav .links{display:flex;gap:var(--s3);margin-left:auto;overflow-x:auto}
+nav .links a{font-size:var(--t0);color:var(--muted);text-decoration:none;padding:6px 10px;border-radius:999px;white-space:nowrap;transition:color .2s,background .2s}
+nav .links a:hover,nav .links a.on{color:var(--fg);background:var(--soft)}
+/* buttons (shadcn-like) */
+.btn{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 var(--s4);border-radius:10px;font:500 14px var(--sans);text-decoration:none;border:1px solid var(--line);background:var(--card);color:var(--fg);transition:transform .15s,box-shadow .2s,background .2s;cursor:pointer}
+.btn:hover{transform:translateY(-1px);box-shadow:0 6px 18px -8px rgba(9,9,11,.25)}
+.btn.primary{background:var(--fg);color:#fff;border-color:var(--fg)}
+.btn.accent{background:var(--pur);color:#fff;border-color:var(--pur)}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;padding:3px 10px;border-radius:999px;border:1px solid var(--line);color:var(--ink2);background:#fff}
+.badge i{width:7px;height:7px;border-radius:50%;background:var(--pur);display:inline-block}
+/* hero: two type layers, serif display behind, sans on top */
+.hero{position:relative;padding:var(--s7) 0 var(--s6);overflow:hidden;border-bottom:1px solid var(--line)}
+.hero .ghost{position:absolute;right:-2vw;top:8px;font-family:var(--serif);font-size:min(30vw,380px);line-height:.8;color:transparent;-webkit-text-stroke:1.2px #E4E4E7;user-select:none;pointer-events:none;letter-spacing:-.04em}
+.hero h1{font-family:var(--serif);font-weight:400;font-size:clamp(48px,8.2vw,var(--t5));line-height:.95;letter-spacing:-.025em;max-width:9.5em;position:relative}
+.hero h1 em{color:var(--pur)}
+.hero .lede{font-size:19px;color:var(--ink2);max-width:36em;margin-top:var(--s4);position:relative}
+.hero .cta{display:flex;flex-wrap:wrap;gap:var(--s3);margin-top:var(--s5);position:relative}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;margin-top:var(--s6);position:relative}
+.kpi{background:#fff;padding:var(--s4)}
+.kpi b{display:block;font-family:var(--serif);font-weight:400;font-size:var(--t3);line-height:1}
+.kpi span{display:block;font-size:var(--t0);color:var(--muted);margin-top:var(--s2)}
+/* sections */
+section{padding:var(--s7) 0;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--pur)}
+h2{font-family:var(--serif);font-weight:400;font-size:clamp(34px,4.6vw,var(--t4));line-height:1.02;letter-spacing:-.02em;margin:var(--s3) 0 var(--s4);max-width:14em}
+h3{font-size:18px;font-weight:600;letter-spacing:-.01em}
+.sub{color:var(--ink2);max-width:40em;font-size:17px}
+.golden{display:grid;grid-template-columns:1.618fr 1fr;gap:var(--s5);align-items:start}
+.golden.rev{grid-template-columns:1fr 1.618fr}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s4)}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--s4)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:var(--s4);box-shadow:0 1px 2px rgba(9,9,11,.04)}
+.card p{color:var(--ink2);font-size:15px;margin-top:var(--s2)}
+.card .num{font-family:var(--serif);font-size:var(--t3);line-height:1;color:var(--pur)}
+.mut{color:var(--muted);font-size:var(--t0)}
+.eq{font-family:var(--serif);font-size:19px;line-height:1.35;background:var(--pur-soft);color:#3A2A99;border-radius:10px;padding:var(--s3) var(--s4);margin-top:var(--s3)}
+/* pipeline */
+.pipe{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin-top:var(--s5);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.pipe>div{padding:var(--s4);border-right:1px solid var(--line);position:relative;background:#fff}
+.pipe>div:last-child{border-right:none}
+.pipe .k{font-size:12px;font-weight:600;letter-spacing:.1em;color:var(--muted)}
+.pipe h3{margin:6px 0}
+.pipe p{font-size:14px;color:var(--ink2)}
+.pipe .chip{margin-top:var(--s3);display:flex;flex-wrap:wrap;gap:6px}
+.chip span{font-size:11.5px;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--ink2)}
+/* compare table */
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:var(--s3) var(--s3);border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+td:first-child{font-weight:600;white-space:nowrap}
+td.fin{background:#FAF9FF}
+tr:hover td{background:var(--soft)}
+/* tabs dashboard */
+.tabs{display:inline-flex;gap:4px;background:var(--soft);padding:4px;border-radius:12px;flex-wrap:wrap}
+.tabs button{border:0;background:transparent;font:500 14px var(--sans);padding:8px 14px;border-radius:9px;color:var(--muted);cursor:pointer;transition:all .2s}
+.tabs button.on{background:#fff;color:var(--fg);box-shadow:0 1px 3px rgba(9,9,11,.12)}
+.panel{display:none;margin-top:var(--s4)}
+.panel.on{display:grid;animation:fade .45s ease both}
+.chart{width:100%;height:auto;display:block}
+.chart text{font:12px var(--sans);fill:var(--muted)}
+.chart .lbl{fill:var(--fg);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:var(--s3);font-size:13px;color:var(--ink2);margin-top:var(--s3)}
+.legend i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.insight{border-left:0;padding:var(--s4);background:var(--soft);border-radius:var(--radius)}
+.insight b{display:block;font-family:var(--serif);font-size:30px;font-weight:400;line-height:1.1;margin-bottom:var(--s2)}
+/* demo */
+.maps{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--s3)}
+.map{border:1px solid var(--line);border-radius:12px;padding:var(--s2);background:#fff;transition:border-color .3s,box-shadow .3s}
+.map.best{border-color:var(--pur);box-shadow:0 0 0 3px var(--pur-soft)}
+.map svg{width:100%;aspect-ratio:1;display:block}
+.map .cap{font-size:12px;display:flex;justify-content:space-between;padding:4px 4px 0}
+.map .cap b{font-weight:600}
+.map.best .cap b{color:var(--pur)}
+.draw{stroke-dasharray:var(--len);stroke-dashoffset:var(--len)}
+.draw.go{animation:draw 1.6s ease forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:8px 14px;font:500 13px var(--sans);cursor:pointer;color:var(--muted);border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--fg);color:#fff}
+/* code */
+pre{font-family:var(--mono);font-size:13px;line-height:1.65;background:#0B0B0F;color:#E4E4E7;border-radius:var(--radius);padding:var(--s4);overflow-x:auto;position:relative}
+pre .c{color:#8B8B98}pre .k{color:#C4B5FD}pre .n{color:#7DD3FC}pre .s{color:#FDBA74}
+.codehead{display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--s2)}
+.copy{font:500 12px var(--sans);background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px 10px;cursor:pointer}
+.check{display:flex;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line);font-size:15px}
+.check:last-child{border-bottom:0}
+.check span{color:var(--tea);font-weight:700}
+/* video */
+.video{aspect-ratio:16/9;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:var(--soft);display:grid;place-items:center}
+.video iframe{width:100%;height:100%;border:0}
+footer{padding:var(--s6) 0;color:var(--muted);font-size:14px}
+/* reveal animation */
+.rv{opacity:0;transform:translateY(21px);transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1)}
+.rv.in{opacity:1;transform:none}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}.draw{stroke-dasharray:none;stroke-dashoffset:0}.draw.go{animation:none}html{scroll-behavior:auto}}
+@media (max-width:900px){.golden,.golden.rev,.grid3,.grid4,.pipe{grid-template-columns:1fr}.pipe>div{border-right:0;border-bottom:1px solid var(--line)}.kpis{grid-template-columns:repeat(2,1fr)}.maps{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<nav><div class="wrap">
+  <a class="brand" href="#top">Learning to Route</a>
+  <div class="links">
+    <a href="#paper">Paper</a><a href="#compare">Midterm → Final</a><a href="#pipeline">Pipeline</a><a href="#dash">Dashboard</a><a href="#demo">Live demo</a><a href="#code">Code</a><a href="#future">Future</a><a href="#video">Video</a>
+  </div>
+</div></nav>
+
+<header class="hero" id="top"><div class="wrap">
+  <div class="ghost" aria-hidden="true">TSP</div>
+  <span class="badge"><i></i>CSC541 · Final research project · Dr. Bin Tang</span>
+  <h1 style="margin-top:21px">Learning to route, <em>faster</em>.</h1>
+  <p class="lede">We rebuilt Google Brain's <b>Neural Combinatorial Optimization with Reinforcement Learning</b> (Bello et al., 2017), asked which part actually makes it work, and found free search hidden in the map's own symmetries.</p>
+  <div class="cta">
+    <a class="btn accent" href="https://www.loom.com/share/REPLACE_ME" target="_blank" rel="noopener">▶ Watch the 3-min demo</a>
+    <a class="btn primary" href="https://github.com/SHAZAN01/neural-combinatorial-rl-tsp/tree/main/final" target="_blank" rel="noopener">Code on GitHub</a>
+    <a class="btn" href="https://colab.research.google.com/github/SHAZAN01/neural-combinatorial-rl-tsp/blob/main/final/demo_colab.ipynb" target="_blank" rel="noopener">Run it in Colab</a>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><b data-count="0.39" data-dec="2" data-suf="%">0.39%</b><span>gap to near-optimal on 1,000 TSP20 maps (was 1.6% at the midterm)</span></div>
+    <div class="kpi"><b data-count="66" data-suf="%">66%</b><span>of maps solved exactly with symmetry decoding + 2-opt</span></div>
+    <div class="kpi"><b data-count="3.6" data-dec="1" data-suf="×">3.6×</b><span>less gradient noise with a leave-one-out baseline</span></div>
+    <div class="kpi"><b data-count="3">3</b><span>seeds re-trained bit for bit on a second machine</span></div>
+  </div>
+  <p class="mut" style="margin-top:13px">Saina Zardosht &amp; Shazan Ansar Mohammed · numbers are means of 3 seeds on the midterm's fixed test maps · gap = tour length ÷ LKH − 1</p>
+</div></header>
+
+<section id="paper"><div class="wrap">
+  <div class="eyebrow rv">01 · The paper</div>
+  <h2 class="rv">A network that learns routes from its own tour lengths.</h2>
+  <p class="sub rv">No optimal tours are needed for training. The model proposes a tour, measures its length, and nudges itself toward shorter ones: reinforcement learning on a combinatorial problem.</p>
+  <div class="grid4" style="margin-top:34px">
+    <div class="card rv"><span class="mut">1 · Encode</span><h3 style="margin-top:5px">Read the cities</h3><p>An LSTM (paper) or a Transformer (ours) turns each city into a 128-number memory vector.</p></div>
+    <div class="card rv"><span class="mut">2 · Point</span><h3 style="margin-top:5px">Pick the next city</h3><p>Attention scores every city. Visited ones get −∞, so a tour can never repeat a city.</p><div class="eq">p = softmax(10 · tanh(u) / T)</div></div>
+    <div class="card rv"><span class="mut">3 · Score</span><h3 style="margin-top:5px">Measure the tour</h3><p>The tour's probability is a product of choices; its length is the reward.</p><div class="eq">L(π) = Σ ‖x<sub>π(i)</sub> − x<sub>π(i+1)</sub>‖</div></div>
+    <div class="card rv"><span class="mut">4 · Learn</span><h3 style="margin-top:5px">REINFORCE</h3><p>Shorter than the baseline b → more likely. The baseline only removes noise.</p><div class="eq">∇J = E[(L − b) ∇ log p(π)]</div></div>
+  </div>
+  <div class="golden" style="margin-top:34px">
+    <div class="card rv"><h3>Why a baseline cannot bias learning</h3><div class="eq">E[ b ∇ log p(π) ] = b Σ ∇p(π) = b ∇1 = 0</div><p>Any baseline that ignores the sampled tour leaves the expected gradient unchanged. A good one only cuts the noise, so learning is faster at a fixed budget. That is the lever we tested first.</p></div>
+    <div class="card rv"><h3>The paper's result (TSP100)</h3>
+      <table style="margin-top:8px"><tr><td>Supervised pointer net</td><td style="text-align:right;color:var(--ora)">39%</td></tr><tr><td>RL · greedy</td><td style="text-align:right">6.8%</td></tr><tr><td>RL · sampling</td><td style="text-align:right">1.4%</td></tr><tr><td>RL · Active Search</td><td style="text-align:right;color:var(--pur);font-weight:600">0.8%</td></tr></table></div>
+  </div>
+</div></section>
+
+<section id="compare"><div class="wrap">
+  <div class="eyebrow rv">02 · Midterm → Final</div>
+  <h2 class="rv">From “can we rebuild it?” to “what makes it work?”</h2>
+  <div class="card rv" style="padding:0;overflow:hidden;margin-top:34px">
+  <table>
+    <tr><th></th><th>Midterm · reproduce the paper</th><th style="color:var(--pur)">Final · find out what matters</th></tr>
+    <tr><td>Question</td><td>Can we rebuild the paper on one GPU?</td><td class="fin">Which part matters: baseline, architecture, search or symmetry?</td></tr>
+    <tr><td>Model</td><td>LSTM pointer network</td><td class="fin">LSTM and Transformer (Kool et al. 2019), same budget</td></tr>
+    <tr><td>Baselines</td><td>Critic vs moving average, 1 seed</td><td class="fin">5 baselines incl. a fair critic and POMO, 3 seeds, t-tests</td></tr>
+    <tr><td>Search</td><td>Greedy, sampling (temperature tuned on test)</td><td class="fin">Sampling (tuned on validation), Active Search, symmetry decoding, 2-opt</td></tr>
+    <tr><td>Maps</td><td>20 random cities</td><td class="fin">10–100 cities, clustered maps, 16 real TSPLIB maps</td></tr>
+    <tr><td>Evidence</td><td>One run per setting</td><td class="fin">Automated tests, bit-for-bit re-run, Colab rerun, gradient-noise probe</td></tr>
+    <tr><td>Best TSP20</td><td>1.6% (sampling ×1,280)</td><td class="fin"><b style="color:var(--pur)">0.39%</b> (symmetry + 2-opt), 66% of maps optimal</td></tr>
+  </table></div>
+</div></section>
+
+<section id="pipeline"><div class="wrap">
+  <div class="eyebrow rv">03 · Architecture &amp; pipeline</div>
+  <h2 class="rv">Five stages, one GPU, every choice made on validation maps.</h2>
+  <p class="sub rv">Machine learning (reinforcement learning with policy gradients), deep learning (attention networks in PyTorch), classic optimization (LKH, 2-opt) as references and polish.</p>
+  <div class="pipe rv">
+    <div><div class="k">01 · DATA</div><h3>Random maps</h3><p>Fresh uniform maps every step; fixed seeds for validation and the midterm's 1,000 test maps.</p><div class="chip"><span>TSP10–100</span><span>clustered</span><span>TSPLIB</span></div></div>
+    <div><div class="k">02 · MODEL</div><h3>Encoder + pointer</h3><p>Transformer: 3 layers, 8 heads, 128-d, no position encoding (a set, not a list). LSTM pointer net as in the paper.</p><div class="chip"><span>PyTorch 2</span><span>attention</span><span>masking</span></div></div>
+    <div><div class="k">03 · TRAIN</div><h3>REINFORCE</h3><p>Sample tours, score them, subtract a baseline, Adam step. Six baselines implemented.</p><div class="chip"><span>leave-one-out</span><span>POMO</span><span>critic</span><span>rollout</span></div></div>
+    <div><div class="k">04 · DECODE</div><h3>Search at test time</h3><p>Greedy, sampling, Active Search, and symmetry decoding: 8 rotations/mirrors × every start city, then 2-opt.</p><div class="chip"><span>deterministic</span><span>batched</span></div></div>
+    <div><div class="k">05 · EVALUATE</div><h3>Against LKH</h3><p>Gap to LKH-3 (near-optimal) or proven optima, 3 seeds, Welch and Wilcoxon tests.</p><div class="chip"><span>elkai / LKH-3</span><span>scipy</span></div></div>
+  </div>
+  <div class="grid3" style="margin-top:34px">
+    <div class="card rv"><span class="mut">Compute · study</span><div class="num" style="margin-top:8px">2-core CPU</div><p>13 + 9 training runs, 800 steps × 256 tours each (about 10 min per run).</p></div>
+    <div class="card rv"><span class="mut">Compute · check</span><div class="num" style="margin-top:8px">Colab T4</div><p>Full rerun on a GPU: every conclusion held.</p></div>
+    <div class="card rv"><span class="mut">Compute · scale-up</span><div class="num" style="margin-top:8px">Colab A100</div><p>29 runs, 8 at a time on one GPU, checkpoints on Google Drive, resumable.</p></div>
+  </div>
+</div></section>
+
+<section id="dash"><div class="wrap">
+  <div class="eyebrow rv">04 · Results dashboard</div>
+  <h2 class="rv">What actually matters.</h2>
+  <div class="tabs rv" role="tablist">
+    <button class="on" data-tab="t1">Learning speed</button><button data-tab="t2">Baselines</button><button data-tab="t3">Search budget</button><button data-tab="t4">Gradient noise</button><button data-tab="t5">Real maps</button>
+  </div>
+  <div class="panel golden on" id="t1"><div class="card"><svg class="chart" id="c1" viewBox="0 0 720 400"></svg><div class="legend" id="l1"></div></div>
+    <div class="insight"><b>Architecture decides learning speed.</b><p class="sub" style="font-size:15px">The Transformer is below 4.6 validation length after about 6,400 tours. The paper's LSTM sits on a plateau near 7.5; our midterm LSTM needed about a million tours to leave it. Why: self-attention compares every city with every other city at once, so it sees a map, not a list.</p></div></div>
+  <div class="panel golden" id="t2"><div class="card"><svg class="chart" id="c2" viewBox="0 0 720 400"></svg><div class="legend"><span><i style="background:var(--pur)"></i>best checkpoint</span><span><i style="background:#D4D4D8"></i>last checkpoint</span></div></div>
+    <div class="insight"><b>A fair critic helps; leave-one-out still wins.</b><p class="sub" style="font-size:15px">We found a confound in our own code: the paper's critic used an LSTM even for a Transformer actor. A same-encoder critic improves 7.8% → 6.5% (p = 0.013) but loses to leave-one-out, 5.2% (p = 0.034). POMO is weak greedy but best with multi-start decoding (0.46%).</p></div></div>
+  <div class="panel golden" id="t3"><div class="card"><svg class="chart" id="c3" viewBox="0 0 720 400"></svg><div class="legend"><span><i style="background:var(--ora)"></i>random sampling (best of N)</span><span><i style="background:var(--pur)"></i>symmetry decoding</span><span><i style="background:var(--tea)"></i>+ 2-opt polish</span></div></div>
+    <div class="insight"><b>Rotate the map, not the dice.</b><p class="sub" style="font-size:15px">Same model, same number of tours. 8 symmetric views beat 8 random samples (1.25% vs 3.43%); 160 symmetric tours beat 160 samples (0.75% vs 1.66%, Wilcoxon p &lt; 0.001). Add a millisecond of 2-opt: 0.39%.</p></div></div>
+  <div class="panel golden" id="t4"><div class="card"><svg class="chart" id="c4" viewBox="0 0 720 400"></svg></div>
+    <div class="insight"><b>Why leave-one-out wins.</b><p class="sub" style="font-size:15px">We measured the noise of the REINFORCE gradient directly, same policy, same maps. The trained critic explains only a third of map difficulty (R² = 0.33) and removes 21% of the noise; leave-one-out removes 72%, close to a perfect oracle.</p></div></div>
+  <div class="panel golden" id="t5"><div class="card" style="overflow-x:auto"><table id="tsplib"></table></div>
+    <div class="insight"><b>Size, not realism, is the limit.</b><p class="sub" style="font-size:15px">On clustered 20-city maps, symmetry + 2-opt gets 1.0% and beats classic 2-opt (1.8%). On 16 real TSPLIB maps with 51–150 cities, a model trained on 20 cities goes from 38% (greedy) to 8.1% with symmetry + 2-opt, close to classic 2-opt (6.1%). Click a column to sort.</p></div></div>
+</div></section>
+
+<section id="demo"><div class="wrap">
+  <div class="eyebrow rv">05 · Live demo</div>
+  <h2 class="rv">One map, eight views, one network.</h2>
+  <p class="sub rv">Tour length does not change when you rotate or mirror a map, but the network's answer does. These are the network's real greedy tours on the 8 symmetric copies of test map #182. Purple frames found the optimal tour.</p>
+  <div style="margin:21px 0"><button class="btn" id="replay">↻ Replay</button></div>
+  <div class="maps rv" id="maps"></div>
+  <div class="golden rev" style="margin-top:55px">
+    <div><h3 style="font-family:var(--serif);font-weight:400;font-size:34px;line-height:1.1">berlin52: 52 real places in Berlin.</h3><p class="sub" style="margin-top:13px;font-size:15px">The model never saw more than 20 cities. Switch between decoders and watch the tour improve against the proven optimum of 7,542.</p>
+      <div class="seg" style="margin-top:21px" id="bseg"><button data-k="greedy" class="on">Greedy</button><button data-k="sym">Symmetry</button><button data-k="sym2">Symmetry + 2-opt</button></div>
+      <div class="card" style="margin-top:21px"><span class="mut">Tour length (TSPLIB metric)</span><div class="num" id="blen" style="margin-top:6px">–</div><p id="bgap"></p></div></div>
+    <div class="card"><svg id="berlin" viewBox="0 0 520 360" class="chart"></svg></div>
+  </div>
+</div></section>
+
+<section id="code"><div class="wrap">
+  <div class="eyebrow rv">06 · Code</div>
+  <h2 class="rv">From equations to PyTorch.</h2>
+  <div class="golden" style="margin-top:34px">
+    <div>
+      <div class="codehead"><h3>Pointing with a mask · Eq. 8, 16</h3><button class="copy">Copy</button></div>
+<pre><code>u = (v * torch.tanh(rp + Wq(q).unsqueeze(<span class="n">1</span>))).sum(-<span class="n">1</span>)
+u = <span class="n">10</span> * torch.tanh(u)                      <span class="c"># clip logits: keep exploring</span>
+u = u.masked_fill(visited, float(<span class="s">'-inf'</span>))   <span class="c"># never revisit a city</span>
+lp = F.log_softmax(u / T, -<span class="n">1</span>)</code></pre>
+      <div class="codehead" style="margin-top:21px"><h3>REINFORCE with leave-one-out · Eq. 4–6</h3><button class="copy">Copy</button></div>
+<pre><code>Lk = L.view(-<span class="n">1</span>, K)                                  <span class="c"># K tours of the same map</span>
+b  = (Lk.sum(<span class="n">1</span>, keepdim=<span class="k">True</span>) - Lk) / (K - <span class="n">1</span>)    <span class="c"># mean of the other K-1</span>
+loss = ((L - b.view(-<span class="n">1</span>)).detach() * logp).mean()</code></pre>
+      <div class="codehead" style="margin-top:21px"><h3>Symmetry decoding · new</h3><button class="copy">Copy</button></div>
+<pre><code>xa = dihedral8(x)                               <span class="c"># 8 rotations / mirrors</span>
+first = torch.arange(n).repeat(B * <span class="n">8</span>)           <span class="c"># every start city</span>
+pi, _ = model(xa.repeat_interleave(n, <span class="n">0</span>), <span class="s">'greedy'</span>, first=first)
+best = tour_len(x_rep, pi).view(B, <span class="n">8</span> * n).min(<span class="n">1</span>)  <span class="c"># keep the shortest</span></code></pre>
+    </div>
+    <div class="card"><h3>Verified automatically</h3><p class="mut" style="margin-bottom:8px">final/test_ncorl3.py · about 40 s on a CPU</p>
+      <div class="check"><span>✓</span>v3 reproduces v2 bit for bit on the old settings</div>
+      <div class="check"><span>✓</span>All 8 symmetries keep every tour length</div>
+      <div class="check"><span>✓</span>Every decoded tour is a valid permutation</div>
+      <div class="check"><span>✓</span>Leave-one-out gradient is unbiased (cosine 0.95)</div>
+      <div class="check"><span>✓</span>Fair critic, rollout and POMO train end to end</div>
+      <div class="check"><span>✓</span>A100 notebook runs end to end</div>
+      <a class="btn" style="margin-top:21px" href="https://github.com/SHAZAN01/neural-combinatorial-rl-tsp/blob/main/final/ncorl3.py" target="_blank" rel="noopener">Read ncorl3.py →</a></div>
+  </div>
+</div></section>
+
+<section id="future"><div class="wrap">
+  <div class="eyebrow rv">07 · Limits &amp; future work</div>
+  <h2 class="rv">What we cannot claim yet, and what comes next.</h2>
+  <div class="grid3" style="margin-top:34px">
+    <div class="card rv"><h3>Train at scale</h3><p>The study used 2% of the midterm budget. The A100 notebook reruns all 29 arms at 25% and 100%.</p></div>
+    <div class="card rv"><h3>Train on bigger maps</h3><p>Zero-shot to 50+ cities is the weak spot; train on 50–100 cities, or mix sizes.</p></div>
+    <div class="card rv"><h3>Real roads</h3><p>Asymmetric distances, time windows and vehicle capacity, handled by masking as the paper suggests.</p></div>
+    <div class="card rv"><h3>Learned local search</h3><p>Replace hand-written 2-opt with a learned improvement policy.</p></div>
+    <div class="card rv"><h3>Symmetry in training</h3><p>Train on the 8 symmetric copies (as POMO does) so the model is consistent across views.</p></div>
+    <div class="card rv"><h3>Credit</h3><p>Augmentation and multi-start come from POMO (Kwon et al., 2020). Ours: the equal-budget test, 2-opt, and the link to invariance.</p></div>
+  </div>
+</div></section>
+
+<section id="video"><div class="wrap">
+  <div class="eyebrow rv">08 · Demo video</div>
+  <h2 class="rv">Three minutes, start to finish.</h2>
+  <div class="golden" style="margin-top:34px">
+    <div class="video rv" id="vbox"><a class="btn accent" href="https://www.loom.com/share/REPLACE_ME" target="_blank" rel="noopener">▶ Open the demo video</a></div>
+    <div class="card rv"><h3>Reproduce</h3>
+<pre style="margin-top:13px;font-size:12px"><code>git clone https://github.com/SHAZAN01/neural-combinatorial-rl-tsp
+cd neural-combinatorial-rl-tsp
+pip install torch numpy scipy elkai
+python final/test_ncorl3.py</code></pre>
+      <p>Or open <b>final/demo_colab.ipynb</b> in Colab: the trained checkpoints are in the repo, so the demo runs in about 3 minutes.</p></div>
+  </div>
+</div></section>
+
+<footer><div class="wrap">Saina Zardosht &amp; Shazan Ansar Mohammed · CSC541 · Based on Bello, Pham, Le, Norouzi &amp; Bengio, “Neural Combinatorial Optimization with Reinforcement Learning”, arXiv 1611.09940 · Transformer model after Kool et al. 2019 · POMO after Kwon et al. 2020.</div></footer>
+
+<script>
+const D = {"sym":{"points":[[[0.025599999353289604,0.35010001063346863],[0.9150999784469604,0.051600001752376556],[0.30410000681877136,0.30970001220703125],[0.40380001068115234,0.9983999729156494],[0.018400000408291817,0.795199990272522],[0.6739000082015991,0.6819000244140625],[0.49779999256134033,0.3021000027656555],[0.9067999720573425,0.38370001316070557],[0.37689998745918274,0.29919999837875366],[0.9312000274658203,0.9032999873161316],[0.4636000096797943,0.20999999344348907],[0.6276999711990356,0.25279998779296875],[0.9162999987602234,0.42879998683929443],[0.04910000041127205,0.9771000146865845],[0.730400025844574,0.8658999800682068],[0.19949999451637268,0.5857999920845032],[0.05660000070929527,0.4025000035762787],[0.2791999876499176,0.8039000034332275],[0.5985999703407288,0.9373000264167786],[0.7914999723434448,0.7235000133514404]],[[0.35010001063346863,0.025599999353289604],[0.051600001752376556,0.9150999784469604],[0.30970001220703125,0.30410000681877136],[0.9983999729156494,0.40380001068115234],[0.795199990272522,0.018400000408291817],[0.6819000244140625,0.6739000082015991],[0.3021000027656555,0.49779999256134033],[0.38370001316070557,0.9067999720573425],[0.29919999837875366,0.37689998745918274],[0.9032999873161316,0.9312000274658203],[0.20999999344348907,0.4636000096797943],[0.25279998779296875,0.6276999711990356],[0.42879998683929443,0.9162999987602234],[0.9771000146865845,0.04910000041127205],[0.8658999800682068,0.730400025844574],[0.5857999920845032,0.19949999451637268],[0.4025000035762787,0.05660000070929527],[0.8039000034332275,0.2791999876499176],[0.9373000264167786,0.5985999703407288],[0.7235000133514404,0.7914999723434448]],[[0.974399983882904,0.35010001063346863],[0.08489999920129776,0.051600001752376556],[0.695900022983551,0.30970001220703125],[0.5961999893188477,0.9983999729156494],[0.9815999865531921,0.795199990272522],[0.3260999917984009,0.6819000244140625],[0.5022000074386597,0.3021000027656555],[0.09319999814033508,0.38370001316070557],[0.6230999827384949,0.29919999837875366],[0.06880000233650208,0.9032999873161316],[0.5364000201225281,0.20999999344348907],[0.37229999899864197,0.25279998779296875],[0.08370000123977661,0.42879998683929443],[0.9509000182151794,0.9771000146865845],[0.2696000039577484,0.8658999800682068],[0.8004999756813049,0.5857999920845032],[0.9434000253677368,0.4025000035762787],[0.72079998254776,0.8039000034332275],[0.40139999985694885,0.9373000264167786],[0.2084999978542328,0.7235000133514404]],[[0.35010001063346863,0.974399983882904],[0.051600001752376556,0.08489999920129776],[0.30970001220703125,0.695900022983551],[0.9983999729156494,0.5961999893188477],[0.795199990272522,0.9815999865531921],[0.6819000244140625,0.3260999917984009],[0.3021000027656555,0.5022000074386597],[0.38370001316070557,0.09319999814033508],[0.29919999837875366,0.6230999827384949],[0.9032999873161316,0.06880000233650208],[0.20999999344348907,0.5364000201225281],[0.25279998779296875,0.37229999899864197],[0.42879998683929443,0.08370000123977661],[0.9771000146865845,0.9509000182151794],[0.8658999800682068,0.2696000039577484],[0.5857999920845032,0.8004999756813049],[0.4025000035762787,0.9434000253677368],[0.8039000034332275,0.72079998254776],[0.9373000264167786,0.40139999985694885],[0.7235000133514404,0.2084999978542328]],[[0.025599999353289604,0.6499000191688538],[0.9150999784469604,0.9484000205993652],[0.30410000681877136,0.6902999877929688],[0.40380001068115234,0.0015999999595806003],[0.018400000408291817,0.20479999482631683],[0.6739000082015991,0.3181000053882599],[0.49779999256134033,0.6978999972343445],[0.9067999720573425,0.6162999868392944],[0.37689998745918274,0.7008000016212463],[0.9312000274658203,0.09669999778270721],[0.4636000096797943,0.7900000214576721],[0.6276999711990356,0.7472000122070312],[0.9162999987602234,0.5712000131607056],[0.04910000041127205,0.02290000021457672],[0.730400025844574,0.13410000503063202],[0.19949999451637268,0.4142000079154968],[0.05660000070929527,0.5975000262260437],[0.2791999876499176,0.19609999656677246],[0.5985999703407288,0.06270000338554382],[0.7914999723434448,0.27649998664855957]],[[0.6499000191688538,0.025599999353289604],[0.9484000205993652,0.9150999784469604],[0.6902999877929688,0.30410000681877136],[0.0015999999595806003,0.40380001068115234],[0.20479999482631683,0.018400000408291817],[0.3181000053882599,0.6739000082015991],[0.6978999972343445,0.49779999256134033],[0.6162999868392944,0.9067999720573425],[0.7008000016212463,0.37689998745918274],[0.09669999778270721,0.9312000274658203],[0.7900000214576721,0.4636000096797943],[0.7472000122070312,0.6276999711990356],[0.5712000131607056,0.9162999987602234],[0.02290000021457672,0.04910000041127205],[0.13410000503063202,0.730400025844574],[0.4142000079154968,0.19949999451637268],[0.5975000262260437,0.05660000070929527],[0.19609999656677246,0.2791999876499176],[0.06270000338554382,0.5985999703407288],[0.27649998664855957,0.7914999723434448]],[[0.974399983882904,0.6499000191688538],[0.08489999920129776,0.9484000205993652],[0.695900022983551,0.6902999877929688],[0.5961999893188477,0.0015999999595806003],[0.9815999865531921,0.20479999482631683],[0.3260999917984009,0.3181000053882599],[0.5022000074386597,0.6978999972343445],[0.09319999814033508,0.6162999868392944],[0.6230999827384949,0.7008000016212463],[0.06880000233650208,0.09669999778270721],[0.5364000201225281,0.7900000214576721],[0.37229999899864197,0.7472000122070312],[0.08370000123977661,0.5712000131607056],[0.9509000182151794,0.02290000021457672],[0.2696000039577484,0.13410000503063202],[0.8004999756813049,0.4142000079154968],[0.9434000253677368,0.5975000262260437],[0.72079998254776,0.19609999656677246],[0.40139999985694885,0.06270000338554382],[0.2084999978542328,0.27649998664855957]],[[0.6499000191688538,0.974399983882904],[0.9484000205993652,0.08489999920129776],[0.6902999877929688,0.695900022983551],[0.0015999999595806003,0.5961999893188477],[0.20479999482631683,0.9815999865531921],[0.3181000053882599,0.3260999917984009],[0.6978999972343445,0.5022000074386597],[0.6162999868392944,0.09319999814033508],[0.7008000016212463,0.6230999827384949],[0.09669999778270721,0.06880000233650208],[0.7900000214576721,0.5364000201225281],[0.7472000122070312,0.37229999899864197],[0.5712000131607056,0.08370000123977661],[0.02290000021457672,0.9509000182151794],[0.13410000503063202,0.2696000039577484],[0.4142000079154968,0.8004999756813049],[0.5975000262260437,0.9434000253677368],[0.19609999656677246,0.72079998254776],[0.06270000338554382,0.40139999985694885],[0.27649998664855957,0.2084999978542328]]],"tours":[[7,12,19,9,14,5,18,3,13,4,17,15,16,0,2,8,6,10,11,1],[3,18,14,9,19,5,12,7,1,11,6,10,8,2,0,16,15,4,13,17],[0,16,15,4,13,17,3,18,14,9,19,5,12,7,1,11,6,10,8,2],[18,3,13,4,17,15,16,0,2,8,10,6,11,1,7,12,19,5,9,14],[12,7,1,11,6,10,8,2,0,16,15,4,13,17,3,18,14,9,19,5],[8,10,6,11,1,7,12,19,9,14,5,18,3,17,13,4,15,16,0,2],[15,16,0,2,8,10,6,11,1,7,12,19,9,14,5,18,3,17,13,4],[11,6,10,8,2,0,16,15,4,13,17,3,18,14,9,19,5,12,7,1]],"gaps":[5.87,0.0,0.0,3.36,0.0,3.87,3.87,0.0],"lkh_tour":[0,2,8,10,6,11,1,7,12,5,19,9,14,18,3,17,13,4,15,16],"orig":[[0.0256,0.3501],[0.9151,0.0516],[0.3041,0.3097],[0.4038,0.9984],[0.0184,0.7952],[0.6739,0.6819],[0.4978,0.3021],[0.9068,0.3837],[0.3769,0.2992],[0.9312,0.9033],[0.4636,0.21],[0.6277,0.2528],[0.9163,0.4288],[0.0491,0.9771],[0.7304,0.8659],[0.1995,0.5858],[0.0566,0.4025],[0.2792,0.8039],[0.5986,0.9373],[0.7915,0.7235]]},"berlin":{"points":[[0.3149,0.3324],[0.0,0.105],[0.1866,0.4344],[0.5364,0.3965],[0.4781,0.379],[0.4985,0.3819],[0.0,0.1312],[0.2915,0.5802],[0.3236,0.6822],[0.3644,0.656],[0.9213,0.3586],[0.6968,0.3353],[0.8397,0.1137],[0.8776,0.0],[0.4781,0.3936],[0.4082,0.2128],[0.07,0.3848],[0.2274,0.3673],[0.2828,0.5073],[0.312,0.2099],[0.1603,0.2682],[0.2886,0.3382],[0.2653,0.2391],[0.4723,0.3615],[0.5539,0.3353],[0.6939,0.1399],[0.7551,0.1808],[0.7143,0.2303],[0.3703,0.102],[0.2245,0.1429],[0.2303,0.3207],[0.3207,0.3848],[0.656,0.6735],[0.3936,0.3353],[0.3848,0.344],[0.3848,0.3528],[0.4344,0.3528],[0.449,0.3732],[0.4052,0.3673],[0.4286,0.3761],[0.2624,0.5569],[0.0408,0.1487],[0.4956,0.5335],[0.3936,0.2886],[0.309,0.4723],[0.4694,0.2799],[0.6676,0.035],[0.4694,0.3528],[0.3382,0.3615],[0.3324,0.207],[0.7668,0.4198],[1.0,0.1399]],"opt":7542,"tours":{"greedy":[51,10,11,50,32,42,3,14,5,4,9,8,7,40,18,44,31,48,39,37,38,35,34,2,16,6,1,41,20,17,30,21,0,33,36,23,47,43,22,29,19,49,28,15,45,24,46,25,13,12,26,27],"sym":[30,20,16,2,17,21,0,48,31,44,40,7,18,8,9,32,42,3,14,39,37,4,5,38,36,23,47,24,50,10,51,13,12,26,11,27,25,46,45,33,34,35,43,15,28,49,19,22,29,1,41,6],"sym2":[30,20,41,6,1,29,22,19,49,28,15,43,33,34,35,38,39,36,37,23,47,45,46,25,27,26,12,13,51,10,50,11,24,5,4,14,3,42,32,9,8,7,40,18,44,31,48,0,21,17,2,16]},"len":{"greedy":9658,"sym":9158,"sym2":8044}},"curves":{"attn_loo":[[256,6.886411984761556],[6400,4.52287753423055],[12800,4.295807679494222],[19200,4.155564943949382],[25600,4.159937699635823],[32000,4.120502630869548],[38400,4.153868675231934],[44800,4.123324076334636],[51200,4.123424688975017],[57600,4.161439418792725],[64000,4.1791330973307295],[70400,4.074163436889648],[76800,4.1686859130859375],[83200,4.076578299204509],[89600,4.284412701924642],[96000,4.181578477223714],[102400,4.1674933433532715],[108800,4.093321959177653],[115200,4.098154067993164],[121600,4.140921592712402],[128000,4.096756776173909],[134400,4.099834442138672],[140800,4.150719165802002],[147200,4.119511763254802],[153600,4.0952253341674805],[160000,4.092012723286946],[166400,4.082473278045654],[172800,4.055922190348308],[179200,4.077428499857585],[185600,4.087687174479167],[192000,4.089674313863118],[198400,4.074394226074219],[204800,4.140064875284831]],"attn_critic":[[256,7.661037127176921],[6400,6.027093410491943],[12800,4.56640084584554],[19200,4.372033596038818],[25600,4.295876185099284],[32000,4.353456974029541],[38400,4.535091400146484],[44800,4.524954636891683],[51200,4.203029314676921],[57600,4.193139870961507],[64000,4.434846560160319],[70400,4.2434767087300616],[76800,4.220195134480794],[83200,4.374256769816081],[89600,4.506587505340576],[96000,4.647221406300862],[102400,4.411492347717285],[108800,4.276479721069336],[115200,4.197140057881673],[121600,4.239463170369466],[128000,4.229023615519206],[134400,4.2329427401224775],[140800,4.251231988271077],[147200,4.232348759969075],[153600,4.594470818837483],[160000,4.232162316640218],[166400,4.495746612548828],[172800,4.269731203715007],[179200,4.187773863474528],[185600,4.174673398335774],[192000,4.245338757832845],[198400,4.482085069020589],[204800,4.386229038238525]],"attn_ema":[[256,6.750324090321858],[6400,4.603790283203125],[12800,4.525798956553142],[19200,4.389667510986328],[25600,4.265063126881917],[32000,4.164567152659099],[38400,4.273701349894206],[44800,4.1745219230651855],[51200,4.222846031188965],[57600,4.9047783215840655],[64000,4.352280298868815],[70400,4.3824968338012695],[76800,4.354788462320964],[83200,4.201270421346028],[89600,4.322978178660075],[96000,4.250693639119466],[102400,4.242298285166423],[108800,4.179267883300781],[115200,4.274632930755615],[121600,4.388242244720459],[128000,4.229508558909099],[134400,4.159121036529541],[140800,4.317559560139974],[147200,4.24616813659668],[153600,4.279391765594482],[160000,4.411462783813477],[166400,4.385103702545166],[172800,4.234193325042725],[179200,4.326968510945638],[185600,4.190283298492432],[192000,4.290049235026042],[198400,4.408361593882243],[204800,4.212342898050944]],"lstm_loo":[[256,9.146504720052084],[6400,8.11258856455485],[12800,7.611371199289958],[19200,7.572604179382324],[25600,7.5299943288167315],[32000,7.4638543128967285],[38400,7.5667548179626465],[44800,7.531062285105388],[51200,7.522114912668864],[57600,7.517035961151123],[64000,7.5265571276346845],[70400,7.4994808832804365],[76800,7.508328119913737],[83200,7.494808991750081],[89600,7.54563585917155],[96000,7.474034468332927],[102400,7.602778275807698],[108800,7.517072677612305],[115200,7.459428151448567],[121600,7.545018196105957],[128000,7.519338130950928],[134400,7.504500389099121],[140800,7.450340270996094],[147200,7.477711359659831],[153600,7.508413473765056],[160000,7.560944239298503],[166400,7.49149735768636],[172800,7.502927303314209],[179200,7.465483029683431],[185600,7.495975812276204],[192000,7.464467843373616],[198400,7.45018196105957],[204800,7.527877012888591]],"mid_lstm":[[512,8.950827598571777],[256000,7.520210266113281],[512000,7.131696701049805],[768000,6.337947368621826],[1024000,5.650136947631836],[1280000,5.261991500854492],[1536000,5.106454372406006],[1792000,5.013613224029541],[2048000,4.8531341552734375],[2304000,4.873727798461914],[2560000,4.820253849029541],[2816000,4.777885913848877],[3072000,4.72514009475708],[3328000,4.820664882659912],[3584000,4.60233736038208],[3840000,4.943243026733398],[4096000,4.68481969833374],[4352000,4.5117716789245605],[4608000,4.370272159576416],[4864000,4.310065746307373],[5120000,4.262134552001953],[5376000,4.201275825500488],[5632000,4.13740348815918],[5888000,4.107354640960693],[6144000,4.0864057540893555],[6400000,4.0747246742248535],[6656000,4.062719821929932],[6912000,4.047536373138428],[7168000,4.026209354400635],[7424000,4.026792526245117],[7680000,4.0319013595581055],[7936000,4.016798496246338],[8192000,4.01465368270874],[8448000,4.013142108917236],[8704000,4.017144203186035],[8960000,4.012299537658691],[9216000,4.0021185874938965],[9472000,4.014006614685059],[9728000,4.009260177612305],[9984000,4.020954132080078],[10240000,4.006107807159424]]},"stats":{"dec":{"greedy":[5.15,0.57,6.5,1.08],"aug8":[1.25,0.17,27.7,13.63],"starts20":[3.44,0.45,10.8,17.52],"sym160":[0.75,0.06,40.8,141.49],"greedy+2opt":[1.69,0.1,38.5,0.44],"sym160+2opt":[0.39,0.02,66.5,0.3],"sample8":[3.43,0.51,11.8,11.16],"sample160":[1.66,0.3,28.5,138.92]},"arms":{"loo":{"gap20":[5.152252693021748,0.5719145253487322],"last20":[8.251264322562442,1.6320623642967669],"gap50":[17.7677842441685,1.293241747422003],"sym20":[0.7549321887362795,0.0639373494031697]},"critic":{"gap20":[6.497572697423721,0.3870894052202222],"last20":[9.386295144687653,0.8542955509420708],"gap50":[20.672791065439007,0.4012081550250677],"sym20":[1.246101416873244,0.12450772565793108]},"pomo":{"gap20":[6.865020621434593,0.5281187791177089],"last20":[7.977753246455975,0.44658376536220173],"gap50":[20.545499929732532,1.4356499206126052],"sym20":[0.45737312190659657,0.06195455852341968]}},"tests":{"critic (Transformer) vs critic (LSTM, original)":{"a":6.497572697423721,"b":7.82116452852885,"p":0.013057184847566516},"critic (Transformer) vs moving average (original)":{"a":6.497572697423721,"b":7.521672546863556,"p":0.027459779230352376},"critic (Transformer) vs leave-one-out (re-run)":{"a":6.497572697423721,"b":5.152252693021748,"p":0.03406402890241123},"POMO vs leave-one-out (re-run)":{"a":6.865020621434593,"b":5.152252693021748,"p":0.019146696000859394},"leave-one-out (re-run) vs leave-one-out (original)":{"a":5.152252693021748,"b":5.152253061532974,"p":0.9999994081297352}},"samp":{"1":18.866318464279175,"2":9.871277213096619,"4":5.918607860803604,"8":4.028170183300972,"16":2.8668634593486786,"32":2.199932746589184,"64":1.7573796212673187,"128":1.344962976872921,"256":1.071957591921091,"512":0.8524233475327492,"1024":0.6742691621184349,"1280":0.6399200763553381},"tsp":[["eil51",51,426,19.8,11.1,7.1,2.3],["berlin52",52,7542,23.6,15.7,6.2,6.2],["st70",70,675,25.9,16.3,6.9,1.6],["eil76",76,538,30.1,22.9,10.6,10.4],["pr76",76,108159,27.7,16.8,6.3,1.9],["rat99",99,1211,54.2,40.5,11.8,7.4],["kroA100",100,21282,45.1,31.6,6.5,3.6],["kroB100",100,22141,46.0,33.4,9.4,1.7],["kroC100",100,20749,43.8,31.4,7.3,8.8],["kroD100",100,21294,39.6,30.7,6.1,9.1],["kroE100",100,22068,46.8,33.7,10.1,4.7],["rd100",100,7910,31.4,23.5,7.0,7.7],["eil101",101,629,31.8,26.6,9.2,6.5],["lin105",105,14379,60.5,29.9,6.3,12.2],["ch130",130,6110,42.2,27.9,5.9,9.4],["ch150",150,6528,45.8,40.7,12.5,4.3]],"clu":{"greedy":15.5,"sym":3.96,"sym2":1.04,"nn2":1.75},"gv":{"none":35.07,"moving average":1.0,"critic (trained)":0.79,"leave-one-out K=8":0.28,"oracle E[L|map]":0.23},"r2":0.33}};
+const LOOM = "https://www.loom.com/share/REPLACE_ME";
+const NS = 'http://www.w3.org/2000/svg', C = {pur:'#5B3DF5', ora:'#E8501F', tea:'#0089A8', gry:'#D4D4D8', ink:'#09090B', mut:'#71717A', line:'#E4E4E7'};
+const el = (t, a = {}, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
+const txt = (p, x, y, s, a = {}) => { const t = el('text', {x, y, ...a}, p); t.textContent = s; return t; };
+
+/* reveal + count-up */
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), {threshold: .12});
+document.querySelectorAll('.rv').forEach(x => io.observe(x));
+document.querySelectorAll('[data-count]').forEach(b => {
+  const end = +b.dataset.count, dec = +(b.dataset.dec || 0), suf = b.dataset.suf || ''; let t0;
+  const step = t => { t0 = t0 || t; const k = Math.min(1, (t - t0) / 1300), v = end * (1 - Math.pow(1 - k, 3)); b.textContent = v.toFixed(dec) + suf; if (k < 1) requestAnimationFrame(step); };
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(step);
+});
+/* nav highlight */
+const secs = [...document.querySelectorAll('section')]; const links = [...document.querySelectorAll('nav .links a')];
+addEventListener('scroll', () => { let cur = ''; secs.forEach(s => { if (scrollY + 120 > s.offsetTop) cur = s.id; }); links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + cur)); }, {passive: true});
+/* copy buttons */
+document.querySelectorAll('.copy').forEach(b => b.onclick = () => { navigator.clipboard.writeText(b.parentElement.nextElementSibling.innerText); b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy', 1200); });
+/* video embed (Loom share link -> embed) */
+if (LOOM.includes('loom.com/share/') && !LOOM.includes('REPLACE_ME')) document.getElementById('vbox').innerHTML = `<iframe src="${LOOM.replace('/share/', '/embed/')}" allowfullscreen></iframe>`;
+
+/* chart helpers */
+function axes(s, x0, x1, y0, y1, W, H, m, xt, yt, xl, yl) {
+  const X = v => m.l + (v - x0) / (x1 - x0) * (W - m.l - m.r), Y = v => H - m.b - (v - y0) / (y1 - y0) * (H - m.t - m.b);
+  yt.forEach(v => { el('line', {x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: C.line}, s); txt(s, m.l - 8, Y(v) + 4, v, {'text-anchor': 'end'}); });
+  xt.forEach(([v, s_]) => txt(s, X(v), H - m.b + 18, s_, {'text-anchor': 'middle'}));
+  if (xl) txt(s, (m.l + W - m.r) / 2, H - 4, xl, {'text-anchor': 'middle'});
+  if (yl) txt(s, 12, m.t - 8, yl);
+  return [X, Y];
+}
+function lineChart() {
+  const s = document.getElementById('c1'), W = 720, H = 400, m = {l: 48, r: 16, t: 28, b: 46}, lg = v => Math.log10(v);
+  const [X, Y] = axes(s, lg(200), lg(1.2e7), 3.8, 9.2, W, H, m, [[lg(1e3), '1k'], [lg(1e4), '10k'], [lg(1e5), '100k'], [lg(1e6), '1M'], [lg(1e7), '10M']], [4, 5, 6, 7, 8, 9], 'training tours seen (log scale)', 'validation tour length (lower is better)');
+  el('line', {x1: m.l, x2: W - m.r, y1: Y(3.845), y2: Y(3.845), stroke: C.mut, 'stroke-dasharray': '4 4'}, s); txt(s, W - m.r, Y(3.845) - 6, 'LKH ≈ optimal', {'text-anchor': 'end'});
+  const ser = [['attn_loo', C.pur, 'Transformer + leave-one-out'], ['attn_critic', '#A78BFA', 'Transformer + critic'], ['lstm_loo', C.ora, 'LSTM + leave-one-out (same budget)'], ['mid_lstm', '#F4A584', 'Midterm LSTM on A100 (10M tours)']];
+  const lg_ = document.getElementById('l1');
+  ser.forEach(([k, c, n]) => { const pts = D.curves[k].filter(p => p[0] > 0).map(p => [X(lg(p[0])), Y(Math.min(9.2, p[1]))]);
+    const path = el('path', {d: 'M' + pts.map(p => p.join(',')).join('L'), fill: 'none', stroke: c, 'stroke-width': k === 'attn_loo' ? 3 : 2, class: 'draw'}, s);
+    lg_.insertAdjacentHTML('beforeend', `<span><i style="background:${c}"></i>${n}</span>`); });
+}
+function barChart(id, cats, series, colors, opts = {}) {
+  const s = document.getElementById(id), W = 720, H = 400, m = {l: 48, r: 16, t: 28, b: 56}, ymax = opts.ymax;
+  const [X, Y] = axes(s, 0, cats.length, 0, ymax, W, H, m, [], opts.yt, null, opts.yl);
+  const gw = (W - m.l - m.r) / cats.length, bw = gw * .62 / series.length;
+  cats.forEach((c, i) => { txt(s, m.l + gw * (i + .5), H - m.b + 18, c[0], {'text-anchor': 'middle', class: 'lbl'}); if (c[1]) txt(s, m.l + gw * (i + .5), H - m.b + 34, c[1], {'text-anchor': 'middle'});
+    series.forEach((sv, j) => { const v = sv[i]; if (v == null) return; const x = m.l + gw * i + gw * .19 + j * bw, h = Y(0) - Y(v);
+      const r = el('rect', {x, y: Y(0), width: bw - 3, height: 0, rx: 4, fill: colors[j]}, s); r.style.transition = 'all 1s cubic-bezier(.2,.7,.2,1)';
+      setTimeout(() => { r.setAttribute('y', Y(v)); r.setAttribute('height', h); }, 120 + i * 70);
+      txt(s, x + (bw - 3) / 2, Y(v) - 6, (opts.fmt || (v => v.toFixed(1)))(v), {'text-anchor': 'middle', class: 'lbl'}); }); });
+}
+const A = D.stats.arms, dec = D.stats.dec;
+function charts() {
+  lineChart();
+  barChart('c2', [['Moving avg', 'paper repo'], ['Critic', 'LSTM (paper)'], ['Critic', 'Transformer'], ['Leave-one-out', 'per map'], ['POMO', 'multi-start']],
+    [[7.52, 7.82, A.critic.gap20[0], A.loo.gap20[0], A.pomo.gap20[0]], [10.2, 14.9, A.critic.last20[0], A.loo.last20[0], A.pomo.last20[0]]], [C.pur, C.gry], {ymax: 16, yt: [0, 4, 8, 12, 16], yl: 'greedy gap to LKH (%)'});
+  barChart('c3', [['1 tour', 'greedy'], ['8 tours', 'sample vs symmetry'], ['160 tours', 'sample vs symmetry'], ['160 tours', '+ 2-opt']],
+    [[null, dec.sample8[0], dec.sample160[0], null], [dec.greedy[0], dec.aug8[0], dec.sym160[0], null], [null, null, null, dec['sym160+2opt'][0]]], [C.ora, C.pur, C.tea], {ymax: 6, yt: [0, 2, 4, 6], yl: 'gap to LKH (%), 1,000 maps', fmt: v => v.toFixed(2)});
+  const g = D.stats.gv; barChart('c4', [['Moving avg'], ['Critic', 'trained'], ['Leave-one-out'], ['Oracle', 'E[L | map]']],
+    [[g['moving average'], g['critic (trained)'], g['leave-one-out K=8'], g['oracle E[L|map]']]], [C.pur], {ymax: 1.2, yt: [0, .4, .8, 1.2], yl: 'gradient noise (moving average = 1.00)', fmt: v => v.toFixed(2)});
+}
+/* TSPLIB table, sortable */
+function table() {
+  const t = document.getElementById('tsplib'), H = ['Instance', 'Cities', 'Greedy %', 'Symmetry %', 'Sym + 2-opt %', 'NN + 2-opt %']; let rows = D.stats.tsp.map(r => [r[0], r[1], r[3].toFixed(1), r[4].toFixed(1), r[5].toFixed(1), r[6].toFixed(1)].map((v, i) => i > 1 ? +v : v)), key = 1, asc = true;
+  const draw = () => { t.innerHTML = '<tr>' + H.map((h, i) => `<th style="cursor:pointer" data-i="${i}">${h}${i === key ? (asc ? ' ↑' : ' ↓') : ''}</th>`).join('') + '</tr>' +
+    rows.map(r => `<tr>${r.map((v, i) => `<td style="${i === 4 ? 'font-weight:600;color:' + (r[4] < r[5] ? C.pur : C.ink) : ''}">${i > 1 ? v.toFixed(1) : v}</td>`).join('')}</tr>`).join('');
+    t.querySelectorAll('th').forEach(th => th.onclick = () => { const i = +th.dataset.i; asc = key === i ? !asc : true; key = i; rows.sort((a, b) => (a[i] > b[i] ? 1 : -1) * (asc ? 1 : -1)); draw(); }); };
+  draw();
+}
+/* tabs */
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.id === b.dataset.tab)); animateDraw(document.getElementById(b.dataset.tab)); });
+function animateDraw(root) { root.querySelectorAll('.draw').forEach(p => { const L = p.getTotalLength ? p.getTotalLength() : 0; p.style.setProperty('--len', L); p.classList.remove('go'); void p.getBoundingClientRect(); p.classList.add('go'); }); }
+/* symmetry maps */
+const NAMES = ['original', 'flip diagonal', 'mirror ↔', 'rotate 90°', 'mirror ↕', 'rotate −90°', 'rotate 180°', 'flip anti-diagonal'];
+function maps() {
+  const box = document.getElementById('maps'); box.innerHTML = '';
+  D.sym.tours.forEach((t, k) => { const p = D.sym.points[k], g = D.sym.gaps[k], best = g < .005, d = document.createElement('div'); d.className = 'map' + (best ? ' best' : '');
+    const s = el('svg', {viewBox: '-0.05 -0.05 1.1 1.1'}); d.appendChild(s);
+    const pts = [...t, t[0]].map(i => `${p[i][0]},${1 - p[i][1]}`).join(' ');
+    el('polyline', {points: pts, fill: 'none', stroke: best ? C.pur : (k === 0 ? C.ink : '#A1A1AA'), 'stroke-width': .012, 'stroke-linejoin': 'round', class: 'draw'}, s);
+    p.forEach(q => el('circle', {cx: q[0], cy: 1 - q[1], r: .018, fill: '#fff', stroke: C.ink, 'stroke-width': .006}, s));
+    d.insertAdjacentHTML('beforeend', `<div class="cap"><span>${NAMES[k]}</span><b>${best ? 'optimal' : '+' + g.toFixed(1) + '%'}</b></div>`); box.appendChild(d); });
+  setTimeout(() => animateDraw(box), 60);
+}
+document.getElementById('replay').onclick = maps;
+/* berlin */
+function berlin(k) {
+  const s = document.getElementById('berlin'); s.innerHTML = ''; const P = D.berlin.points, t = D.berlin.tours[k], sx = v => 20 + v * 480, sy = v => 340 - v * 320 * 1.0;
+  const ys = P.map(p => p[1]), ymax = Math.max(...ys); const SY = v => 340 - (v / ymax) * 320;
+  el('polyline', {points: [...t, t[0]].map(i => `${sx(P[i][0])},${SY(P[i][1])}`).join(' '), fill: 'none', stroke: k === 'sym2' ? C.tea : (k === 'sym' ? C.pur : C.ora), 'stroke-width': 2.2, 'stroke-linejoin': 'round', class: 'draw'}, s);
+  P.forEach(q => el('circle', {cx: sx(q[0]), cy: SY(q[1]), r: 3.6, fill: '#fff', stroke: C.ink, 'stroke-width': 1.3}, s));
+  const L = D.berlin.len[k]; document.getElementById('blen').textContent = L.toLocaleString(); document.getElementById('bgap').textContent = `+${((L / 7542 - 1) * 100).toFixed(1)}% above the proven optimum (7,542)`;
+  animateDraw(s);
+}
+document.querySelectorAll('#bseg button').forEach(b => b.onclick = () => { document.querySelectorAll('#bseg button').forEach(x => x.classList.toggle('on', x === b)); berlin(b.dataset.k); });
+/* init when visible */
+const once = (id, f) => { const o = new IntersectionObserver(es => { if (es[0].isIntersecting) { f(); o.disconnect(); } }, {threshold: .2}); o.observe(document.getElementById(id)); };
+once('dash', () => { charts(); animateDraw(document.getElementById('t1')); }); table(); once('maps', maps); once('berlin', () => berlin('greedy'));
+</script>
+</body>
+</html>

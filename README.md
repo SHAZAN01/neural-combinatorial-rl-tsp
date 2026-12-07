@@ -1,5 +1,8 @@
 # Neural Combinatorial Optimization with RL — TSP
 
+> **Project website (live dashboard + demo):** https://shazan01.github.io/neural-combinatorial-rl-tsp/ · **3-minute Colab demo:** [`final/demo_colab.ipynb`](https://colab.research.google.com/github/SHAZAN01/neural-combinatorial-rl-tsp/blob/main/final/demo_colab.ipynb) · **Slides:** [`final/541_final_presentation_Zardosht_Mohammed.pdf`](final/541_final_presentation_Zardosht_Mohammed.pdf)
+
+
 **Saina Zardosht & Shazan Ansar Mohammed · CSC541 · Dr. Bin Tang**
 
 Paper: *Neural Combinatorial Optimization with Reinforcement Learning*
@@ -56,7 +59,9 @@ Real maps (16 TSPLIB instances, 51–150 cities, model trained on random 20-city
 - `final_A100_study.ipynb` – the whole study at 25% or 100% of the midterm budget on one Colab A100 (presets `tiny` / `fast` / `full`); prints one `REPORT` line
 - `study_v3.py`, `eval_arms.py`, `fig_symmetry.py` – the CPU analyses behind the v3 slides
 - `results/v3/` – every number in the v3 slides (JSON), training logs · `ckpt_v3/` – trained checkpoints · `data/tsplib/` – the 16 TSPLIB instances
-- `set_video_link.py` – puts the demo-video link into the deck
+- `demo_colab.ipynb` – 3-minute live demo (uses the checkpoints in `ckpt_v3/`)
+- `../docs/index.html` – the project website (GitHub Pages)
+- `set_video_link.py` – puts the demo-video link into the deck and the website
 
 ### Reproduce
 ```bash

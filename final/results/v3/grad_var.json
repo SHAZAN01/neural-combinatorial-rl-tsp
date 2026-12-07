@@ -1,0 +1,19 @@
+{
+ "trace_cov": {
+  "none": 1920.1199951171875,
+  "moving average": 54.74893569946289,
+  "critic (trained)": 43.453102111816406,
+  "leave-one-out K=8": 15.266819953918457,
+  "oracle E[L|map]": 12.540054321289062
+ },
+ "relative": {
+  "none": 1.0,
+  "moving average": 0.028513288668774832,
+  "critic (trained)": 0.022630409673518558,
+  "leave-one-out K=8": 0.007950971810481409,
+  "oracle E[L|map]": 0.006530870129563817
+ },
+ "critic_R2": 0.32511794567108154,
+ "oracle_sd_across_maps": 0.5394701361656189,
+ "critic_mae": 0.2755644917488098
+}

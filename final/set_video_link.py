@@ -1,28 +1,36 @@
-"""Put the real demo-video link into the deck (title slide button, thank-you slide button and its text).
+"""Put your demo-video link (Loom, Dropbox, Drive, ...) into the deck AND the project website.
 
-Usage (Mac or Colab):  pip install python-pptx
-    python set_video_link.py 541_final_presentation_Zardosht_Mohammed.pptx https://youtu.be/XXXXXXXX
-Then open the .pptx in PowerPoint or Keynote -> Export as PDF -> keep the name 541_final_presentation_Zardosht_Mohammed.pdf
+Usage, from the repo folder:
+    pip3 install python-pptx
+    python3 final/set_video_link.py "https://www.loom.com/share/XXXXXXXX"
+Then open final/541_final_presentation_Zardosht_Mohammed.pptx -> Export as PDF (same name) -> push.
 """
-import sys
+import sys, os
 from pptx import Presentation
+HERE = os.path.dirname(os.path.abspath(__file__))
+DECK = os.path.join(HERE, '541_final_presentation_Zardosht_Mohammed.pptx')
+SITE = os.path.join(HERE, '..', 'docs', 'index.html')
+OLD = ['https://youtu.be/REPLACE_WITH_YOUR_VIDEO_ID', 'https://www.loom.com/share/REPLACE_ME']
 
-PLACEHOLDER = 'https://youtu.be/REPLACE_WITH_YOUR_VIDEO_ID'
-
-def main(path, url):
-    prs = Presentation(path); n = 0
+def main(url):
+    prs = Presentation(DECK); n = 0
     for slide in prs.slides:
         for shape in slide.shapes:
+            try:
+                if shape.click_action.hyperlink.address in OLD: shape.click_action.hyperlink.address = url; n += 1
+            except Exception: pass
             if not shape.has_text_frame: continue
             for p in shape.text_frame.paragraphs:
                 for r in p.runs:
-                    if r.hyperlink.address == PLACEHOLDER: r.hyperlink.address = url; n += 1
-                    if PLACEHOLDER in r.text: r.text = r.text.replace(PLACEHOLDER, url); n += 1
-    prs.save(path)
-    print(f'updated {n} link(s) / text(s) in {path}')
-    if n == 0: print('nothing replaced: the link was already set, or the placeholder text was edited by hand')
+                    if r.hyperlink.address in OLD: r.hyperlink.address = url; n += 1
+                    for o in OLD:
+                        if o in r.text: r.text = r.text.replace(o, url); n += 1
+    prs.save(DECK); print(f'deck: {n} link(s) updated')
+    if os.path.exists(SITE):
+        s = open(SITE, encoding='utf-8').read(); k = sum(s.count(o) for o in OLD)
+        for o in OLD: s = s.replace(o, url)
+        open(SITE, 'w', encoding='utf-8').write(s); print(f'website: {k} link(s) updated')
 
 if __name__ == '__main__':
-    if len(sys.argv) != 3 or not sys.argv[2].startswith('http'):
-        sys.exit(__doc__)
-    main(sys.argv[1], sys.argv[2])
+    if len(sys.argv) != 2 or not sys.argv[1].startswith('http'): sys.exit(__doc__)
+    main(sys.argv[1])
